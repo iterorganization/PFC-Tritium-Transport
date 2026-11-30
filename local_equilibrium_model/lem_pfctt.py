@@ -341,7 +341,7 @@ def bin_log_header(c, b, spec, st, rs, raw_row):
                 E, ang = getattr(ft, 'E_' + sp), getattr(ft, 'angle_' + sp)
                 refl = 1 - imp['G_' + sp] / getattr(ft, 'flux_' + sp)
                 L.append(f"    {sp}s: E={E:.2f} eV, α={ang:.2f}°: range {imp['R_' + sp] * 1e9:.3f} nm, width "
-                         f"{st.width_ratio * imp['R_' + sp] * 1e9:.3f} nm, reflection {refl:.4f}")
+                         f"{imp['s_' + sp] * 1e9:.3f} nm, reflection {refl:.4f}")
     m = spec.material
     L += ['', f"Material {m.name}: D_0={m.D0:.4e} m²/s, E_D={m.E_D:.4f} eV, "
               f"temperature model {c.get('temperature_models', {}).get(b['material'], m.temperature_model)}"]

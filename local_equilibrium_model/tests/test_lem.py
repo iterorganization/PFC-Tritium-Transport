@@ -19,7 +19,7 @@ W = lem.Material('W', 1.6e-7, 0.2, [lem.Trap(1e-4 * 6.3e28, 3.58e-16, 0.28, 1e13
 
 
 def flat_top(G=1e21, q=0.0, R=3e-9):
-    return lem.FlatTop(flux_ion=G, heat=q, reflection_ion=0.0, range_ion=R)
+    return lem.FlatTop(flux_ion=G, heat=q, reflection_ion=0.0, range_ion=R, width_ion=0.57 * R)
 
 
 def spec(L=1e-6, mat=BORON, ft=None, **kw):

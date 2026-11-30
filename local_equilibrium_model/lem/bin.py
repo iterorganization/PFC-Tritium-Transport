@@ -87,7 +87,7 @@ class BinModel:
         self._plasma = {}
         for ptype, ft in spec.flat_top.items():
             imp = ft.implanted(where=f'bin {spec.name}, {ptype}: ')
-            g_ion, g_atom = self._shape(imp['R_ion']), self._shape(imp['R_atom'])
+            g_ion, g_atom = self._shape(imp['R_ion'], imp['s_ion']), self._shape(imp['R_atom'], imp['s_atom'])
             self._plasma[ptype] = dict(S=imp['G_ion'] * g_ion + imp['G_atom'] * g_atom,        # m^-3 s^-1
                                        G=imp['G_ion'] + imp['G_atom'], heat=float(ft.heat), **imp)
 
@@ -164,10 +164,10 @@ class BinModel:
             return model(q, self.x, self.spec, self.st)
         return tmod.profile(model, q, self.x, self.L, float(self.spec.cu_thickness), self.st)
 
-    def _shape(self, R):
-        """Normalised implantation profile (per cell, 1/m): Gaussian at range R, width width_ratio R, cut at the
+    def _shape(self, R, s):
+        """Normalised implantation profile (per cell, 1/m): Gaussian at range R, width s, cut at the
         surface."""
-        R = max(float(R), 1e-12); s = self.st.width_ratio * R
+        R = max(float(R), 1e-12); s = max(float(s), 1e-12)
         cdf = 0.5 * (1 + erf((self.e - R) / (s * np.sqrt(2))))
         g = np.diff(cdf) / self.w
         return g / max((g * self.w).sum(), 1e-300)

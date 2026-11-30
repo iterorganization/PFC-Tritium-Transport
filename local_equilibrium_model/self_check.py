@@ -30,7 +30,7 @@ nb = 1.34e29
 mat = lem.Material('B', 1.07e-6, 0.3, [lem.Trap(f * nb, 7.4627e-17, 0.3, 1e13, E)
                                       for f, E in ((0.687, 1.052), (0.521, 1.199), (0.247, 1.389), (0.128, 1.589))])
 G, R = 1e21, 3e-9
-spec = lem.BinSpec('check', mat, 5e-6, lem.FlatTop(flux_ion=G, reflection_ion=0.0, range_ion=R, heat=0.0))
+spec = lem.BinSpec('check', mat, 5e-6, lem.FlatTop(flux_ion=G, reflection_ion=0.0, range_ion=R, width_ion=0.57 * R, heat=0.0))
 inv = lambda r: r.total['inventory_T'] + r.total['inventory_D']
 
 # 1

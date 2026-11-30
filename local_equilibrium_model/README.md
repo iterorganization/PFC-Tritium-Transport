@@ -78,12 +78,11 @@ concentration", BinSpec rear_bc='dirichlet') or no flux ("Neumann - no flux", re
 ```
 
 - **Implantation:** separate Gaussians for ions and atoms, at their ranges from the TRIM fits (`rp_fit`, the same
-  values PFC-TT prints in its logs). Their widths are `width_ratio` × range (0.57; PFC-TT's implantation calculator
-  gives 0.56–0.59). The fluxes are after reflection (`gamma_fit`). Both come from the bin's `FlatTop` (energies and
-  angles), unless reflection and range are given directly. The flux scaling multiplies ions and atoms, as in
-  PFC-TT. The PFC-TT adapter scales the ion flux (and the ion heat) of every bin by f × (parent area) / (sub-bin
-  area), PFC-TT's `ion_scaling_factor`, and the atom flux by `atom_view_factor` (a column of the input table if
-  there is one, else 1).
+  values PFC-TT prints in its logs). Their widths are from PFC-TT's width fit. The fluxes are after reflection 
+  (`gamma_fit`). Both come from the bin's `FlatTop` (energies and angles), unless reflection and range are given 
+  directly. The flux scaling multiplies ions and atoms, as in PFC-TT. The PFC-TT adapter scales the ion flux (and 
+  the ion heat) of every bin by f × (parent area) / (sub-bin area), PFC-TT's `ion_scaling_factor`, and the atom flux 
+  by `atom_view_factor` (a column of the input table if there is one, else 1).
 - **Isotopes:** D and T have the same D, k and p. The total is solved first; the T part then follows from one
   *linear* equation per step. The traps' total filling is in equilibrium, but their D/T mix is not: an atom only
   changes isotope when it is released and its site is refilled from the mobile H, so each trap k swaps its mix
@@ -149,7 +148,7 @@ That is the one known deviation during pulses (see Limitations).
 |---|---|
 | `lem/settings.py` | `Settings`: grid, sub-steps, wait/bake/isotope models, temperature constants |
 | `lem/material.py` | `Trap`, `Material` |
-| `lem/implantation.py` | `FlatTop` (flat-top plasma values of a bin), TRIM fits (`rp_fit`, `gamma_fit`) |
+| `lem/implantation.py` | `FlatTop` (flat-top plasma values of a bin), TRIM fits (`rp_fit`, `gamma_fit`, 'sigma_fit') |
 | `lem/temperature.py` | temperature models (W, B, SS) |
 | `lem/bin.py` | `BinSpec` (one bin), `BinModel` (state, equilibrium and kinetic sub-steps, isotopes, outputs) |
 | `lem/wall.py` | `Wall` (`step`, `state`, `set_state`), `StepResult` |
@@ -308,7 +307,7 @@ missing heat flux stops `prepare` with the row and bin named.
   (`nseg` → `n_ramp`, `ss_split` → `n_ss`, `n_tot` → `n_wait` and `n_bake`).
 - **Other settings:** anything else in `lem.Settings` (`lem/settings.py`) or `pfctt.RunSettings`
   (`pfctt/run.py`) can be changed in `case.json` → `"settings"` before running. For example `dt_max_kinetic`,
-  `dt_max_wait`, `dt_max_bake`, `bake`, `width_ratio`, `temperature_gradient`, `newton_rtol`, `ramps`, `T_bake`.
+  `dt_max_wait`, `dt_max_bake`, `bake`, `temperature_gradient`, `newton_rtol`, `ramps`, `T_bake`.
 
 **Run time** (11 pulses + 11 waits, 82 bins, `--n-ramp 50`): `SOLPS012_10D_1T_boron` about 1300 s CPU (about 7 s
 for a 1 µm boron bin, 9 s for 5 µm boron, 10–50 s for W tiles). So about 3 minutes with 8 jobs.

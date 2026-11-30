@@ -7,7 +7,6 @@ class Settings:
     # mesh
     h0: float = 2e-11              # first cell at the surface (m)
     growth: float = 1.03           # cell width ratio
-    width_ratio: float = 0.57      # implantation width / range (PFC-TT implantation calculator: 0.56-0.59)
     # time stepping (sub-steps inside one call of Wall.step)
     dt0: float = 1e-3              # first sub-step after a change of mode (s)
     dt_max_pulse: float = 1.0      # largest sub-step with plasma (s)
