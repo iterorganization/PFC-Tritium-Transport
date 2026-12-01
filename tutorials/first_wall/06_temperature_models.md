@@ -32,8 +32,8 @@ W_HEAT_TEMP_TRIADS = [
 ]
 ```
 
-Each triad is `(heat_load [W/m²], T_surface [K], T_rear [K])`. HISP
-interpolates between triads at each time step.
+Each triad is `(heat_load [W/m²], T_surface [K], T_rear [K])`; the model
+interpolates linearly between triads.
 
 *Derivation (0.5 MW/m² example):*
 $$\Delta T_W = \frac{q \cdot L_W}{k_W} = \frac{5\times10^5 \times 0.006}{160} \approx 19 \text{ K}$$
@@ -50,9 +50,32 @@ def w_temperature_model(x, heat_flux, thickness, **kwargs):
     Returns   : temperature [K] at x (scalar or array)
     """
     t_surface, t_rear = _interpolate_temperatures(heat_flux, W_HEAT_TEMP_TRIADS)
-    x_arr = np.asarray(x, dtype=float)
-    return t_surface + (t_rear - t_surface) * (x_arr / float(thickness))
+    return t_surface + (t_rear - t_surface) * (x / float(thickness))
 ```
+
+with `_interpolate_temperatures` using `hisp.interp` (the same as `np.interp`):
+
+```python
+from hisp import interp
+
+def _interpolate_temperatures(heat_flux, triads):
+    q, t_s, t_r = zip(*triads)
+    return interp(heat_flux, q, t_s), interp(heat_flux, q, t_r)
+```
+
+**Write the model with arithmetic, `ufl` functions and `hisp.interp`, not numpy
+functions.** HISP turns the temperature into a UFL expression that FESTIM
+evaluates during the run, so `x` and `heat_flux` (and `t`, `t_abs`) are UFL
+expressions. HISP calls the model once per scenario row; `heat_flux` then
+follows the pulse in time. For conditions use `ufl.conditional(ufl.lt(a, b),
+value_if_true, value_if_false)` instead of `if`. The same function is also
+called with numbers (to record the surface temperature), which `hisp.interp`
+and `ufl` arithmetic handle too.
+
+The model can also take any of: `heat_flux_peak` (heat flux in the middle of
+the steady state of the pulse), `coolant_temp`, `copper_thickness`, `bin`,
+`pulse`, `t` (time since the start of the pulse), `t_abs`, `scenario`,
+`plasma_data_handling`.
 
 ## Registration
 

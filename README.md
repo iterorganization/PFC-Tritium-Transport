@@ -19,13 +19,7 @@ git clone --branch main https://github.com/iterorganization/PFC-Tritium-Transpor
 ```
 
 ### 2. Create the conda environment
-**Important:** Before creating the environment, ensure that your Conda configuration uses flexible channel priority, with strict channel priority, Conda cannot resolve the required setuptools version (needed by h_transport_materials).
-You can check and update your configuration with:
-```bash
-conda config --show channel_priority
-conda config --set channel_priority flexible
-```
-The `PFC-TT.yml` file included in this repository pins all required conda packages — including **FESTIM** and its heavy dependencies (FEniCSx, PETSc, MPI, etc.) — so that the solver resolves everything in a single pass.
+The `PFC-TT.yml` file included in this repository pins the main conda packages — **FESTIM** and its heavy dependencies (FEniCSx, PETSc, MPI, etc.) — so that the solver resolves everything in a single pass. It only uses the conda-forge channel.
 
 ```bash
 conda env create -f PFC-TT.yml
@@ -33,35 +27,27 @@ conda activate PFC-TT
 ```
 
 This step installs all core simulation dependencies, including:
-- **FESTIM v2.0-beta.2**
-- **FEniCS-DOLFINx v0.10.0** — finite element backend
-- **PETSc v3.24.5** + **petsc4py** — parallel linear algebra solvers
-- **pandas, numpy, scipy, matplotlib, jupyterlab** — data analysis and visualisation
+- **FESTIM 2.2**
+- **FEniCS-DOLFINx 0.10** — finite element backend
+- **PETSc 3.25** + **petsc4py** — parallel linear algebra solvers (MPICH)
+- **h_transport_materials ≥ 0.18.3** — hydrogen transport properties database (pip)
+- **pandas, numpy, scipy, matplotlib, pytest, jupyterlab** — data analysis and visualisation
 
-### 3. Register the PFC-TT path
-HISP imports bin definitions, material classes, and scenario handling directly from this repository at runtime. For this to work, HISP needs to know where PFC-Tritium-Transport is located on your system. Register the path once in your conda environment (replace with your actual clone location):
+`conda list fenics-dolfinx festim` shows the installed versions.
+
+### 3. Install HISP
+FESTIM and every other dependency of HISP come from the conda environment, so HISP is installed **without dependencies**:
+```bash
+pip install --no-deps git+https://github.com/AdriaLlealS/hisp.git@main
+```
+To develop HISP, install your local clone in editable mode instead: `pip install --no-deps -e /path/to/hisp`.
+
+### 4. (Optional) Register the PFC-TT path for the HISP tests
+The runners in this repository find PFC-Tritium-Transport by themselves. HISP's own tests also use PFC-TT classes; to run them, register the path once in your conda environment (replace with your actual clone location):
 ```bash
 conda env config vars set PFC_TT_PATH="/path/to/your/PFC-Tritium-Transport"
 conda deactivate && conda activate PFC-TT
 ```
-
-You can verify it was set correctly with:
-```bash
-conda env config vars list
-```
-
-### 4. Install HISP and h_transport_materials
-We use a specific branch of HISP which will remain static until significant improvements are made.
-To avoid FESTIM version conflicts, we install HISP **without dependencies**:
-```bash
-pip install --no-deps git+https://github.com/AdriaLlealS/hisp.git@main
-pip install h_transport_materials
-```
-
-This will install:
-- **HISP**
-- **h_transport_materials**
-- All required dependencies
 
 ---
 
@@ -82,7 +68,7 @@ All simulations are now launched from a dedicated input folder containing the fo
 - **mesh.py** (optional but recommended):
   - Python file describing the mesh for each bin or group. If omitted, a default mesh is generated from the input table.
 - **temperature_models.py** (optional):
-  - Python file with custom temperature models (functions) for one or more materials/bins. If omitted, default temperature handling is used.
+  - Python file with custom temperature models (functions) for one or more materials/bins. If omitted, default temperature handling is used. The models are evaluated as UFL expressions: write them with arithmetic, `ufl` functions and `hisp.interp`, not numpy functions (see `tutorials/first_wall/06_temperature_models.md`).
 
 ### Workflow Summary
 
