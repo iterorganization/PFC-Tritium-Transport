@@ -20,6 +20,7 @@ class Pulse:
     fraction_heat: List[float]
     steady_STATE: List[float]
     tritium_fraction: float
+    hydrogen_fraction: float
     heat_scaling: float
     flux_scaling: float
 
@@ -31,7 +32,7 @@ class Pulse:
         steady_state: float = 0 ,
         ramp_down: float = 0,
         waiting: float = 0,
-        tritium_fraction: float = 0.5,  # tritium fraction = T/D
+        tritium_fraction: float = 0.5,  # fraction of the incident flux that is T
         transition: List[float] = [],
         steady_STATE: List[float] = [],
         fraction: List[float] = [],
@@ -45,6 +46,7 @@ class Pulse:
         gdc_ramp_up: float = None,  # GDC sub-pulse ramp-up (for Bake+GDC)
         gdc_steady_state: float = None,  # GDC sub-pulse steady-state (for Bake+GDC)
         gdc_ramp_down: float = None,  # GDC sub-pulse ramp-down (for Bake+GDC)
+        hydrogen_fraction: float = 0.0,  # fraction of the incident flux that is H (D is the rest)
     ):
         self.pulse_type = pulse_type
         self.nb_pulses = nb_pulses
@@ -120,7 +122,13 @@ class Pulse:
             self.waiting = waiting
             self.ramp_down = max(time_flux[-1], time_heat[-1]) - max(flux_ramp_down_start, heat_ramp_down_start)
             self.steady_state = max(time_flux[-1], time_heat[-1]) - self.ramp_up - self.ramp_down
+        if tritium_fraction < 0 or hydrogen_fraction < 0 or tritium_fraction + hydrogen_fraction > 1 + 1e-9:
+            raise ValueError(
+                "tritium_fraction and hydrogen_fraction must be >= 0 and sum to at most 1 "
+                f"(got tritium_fraction={tritium_fraction}, hydrogen_fraction={hydrogen_fraction})"
+            )
         self.tritium_fraction = tritium_fraction
+        self.hydrogen_fraction = hydrogen_fraction
         self.heat_scaling = heat_scaling
         self.flux_scaling = flux_scaling
         self.gdc_ramp_up = gdc_ramp_up
@@ -245,6 +253,7 @@ class Scenario:
                     "ramp_down": pulse.ramp_down,
                     "waiting": pulse.waiting,
                     "tritium_fraction": pulse.tritium_fraction,
+                    "hydrogen_fraction": pulse.hydrogen_fraction,
                     "heat_scaling": pulse.heat_scaling,
                     "flux_scaling": pulse.flux_scaling,
                     "baking_temp": self.baking_temp,
@@ -298,6 +307,7 @@ class Scenario:
                 ramp_down=float(row["ramp_down"]),
                 waiting=float(row["waiting"]),
                 tritium_fraction=float(row["tritium_fraction"]),
+                hydrogen_fraction=float(row.get("hydrogen_fraction", 0.0)),
                 heat_scaling=float(row.get("heat_scaling", 1.0)),
                 flux_scaling=float(row.get("flux_scaling", 1.0)),
                 gdc_ramp_up=float(row["gdc_ramp_up"]) if "gdc_ramp_up" in row and pd.notna(row.get("gdc_ramp_up")) else None,

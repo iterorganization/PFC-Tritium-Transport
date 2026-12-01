@@ -450,6 +450,11 @@ def run_new_csv_bin_scenario(scenario, sim_id: int):
             print(f"  T ion flux: {t_ion_flux(flat_top_time):.6e} part/m^2/s")
             print(f"  D atom flux: {d_atom_flux(flat_top_time):.6e} part/m^2/s")
             print(f"  T atom flux: {t_atom_flux(flat_top_time):.6e} part/m^2/s")
+            if getattr(first_fp_pulse, "hydrogen_fraction", 0.0) > 0:
+                h_ion_flux = make_particle_flux_function(scenario, plasma_data_handling, target_bin, ion=True, tritium=False, hydrogen=True)
+                h_atom_flux = make_particle_flux_function(scenario, plasma_data_handling, target_bin, ion=False, tritium=False, hydrogen=True)
+                print(f"  H ion flux: {h_ion_flux(flat_top_time):.6e} part/m^2/s")
+                print(f"  H atom flux: {h_atom_flux(flat_top_time):.6e} part/m^2/s")
             print(f"  ion_scaling_factor: {target_bin.ion_scaling_factor:.6f}")
             print(f"  atom_view_factor: {getattr(target_bin, 'atom_view_factor', 1.0):.6f}")
         print("===========================================\n")
