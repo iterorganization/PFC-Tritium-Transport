@@ -18,8 +18,14 @@ class Material:
     Expected `material` dict keys (recommended):
         - name: material name (str)
         - Mat_density: float (atoms/m3)
-        - D0: float (m2/s)
+        - D0: float (m2/s). In materials.csv it may instead be an htm dataset
+          reference such as "htm:tungsten/holzner_2020"; the materials loader
+          then resolves it (D0 and E_D come from the dataset, a manual E_D is ignored)
         - E_D: float (eV)
+        - D0_isotope: optional "H", "D" or "T", the isotope D0 (and the trap
+          k_0, E_k) refer to. Required with an htm reference. The other
+          isotopes come from the dataset or, if missing there, are scaled by
+          sqrt(m_ref / m)
         - N_traps: int
         - traps: list of dicts with keys: Trap_density, k_0, E_k, p_0, E_p
     """
@@ -33,6 +39,14 @@ class Material:
     # Recombination parameters (optional)
     K_R: Optional[float] = None
     E_R: Optional[float] = None
+    # Isotope ("H", "D" or "T") that D0 refers to. The diffusivity of the other
+    # isotopes is derived from it by sqrt(mass) scaling. None: all isotopes share D0.
+    D0_isotope: Optional[str] = None
+    # htm reference the diffusivities were taken from, and the per-isotope values
+    # it reports ({"H": {"D0": ..., "E_D": ...}, ...}); D0 and E_D above are then
+    # the values of D0_isotope. None when D0 and E_D were entered manually.
+    D_dataset: Optional[str] = None
+    D_dataset_values: Optional[Dict[str, Dict[str, float]]] = None
     # Note: no 'extras' field — all known keys are parsed into structured fields
 
     @classmethod
@@ -47,6 +61,10 @@ class Material:
         # recombination (optional)
         K_R = _maybe_float(get('K_R', 'K R', default=None))
         E_R = _maybe_float(get('E_R', 'E R', default=None))
+        D0_isotope = parse_isotope(get('D0_isotope', 'D_0_isotope', 'D_isotope', default=None))
+        # set by the materials loader when D0 / E_D came from an htm dataset
+        D_dataset = get('D_dataset', default=None)
+        D_dataset_values = get('D_dataset_values', default=None)
         N_traps = int(get('N_traps', 'n_traps', default=0))
 
         traps_list = []
@@ -106,6 +124,9 @@ class Material:
             traps=traps_list,
             K_R=K_R,
             E_R=E_R,
+            D0_isotope=D0_isotope,
+            D_dataset=D_dataset,
+            D_dataset_values=D_dataset_values,
         )
 
     def to_dict(self) -> Dict[str, Any]:
@@ -114,12 +135,24 @@ class Material:
             'Mat_density': self.Mat_density,
             'D0': self.D0,
             'E_D': self.E_D,
+            'D0_isotope': self.D0_isotope,
+            'D_dataset': self.D_dataset,
             'K_R': self.K_R,
             'E_R': self.E_R,
             'N_traps': self.N_traps,
             'traps': [t.__dict__ for t in self.traps],
         }
         return d
+
+
+def parse_isotope(x) -> Optional[str]:
+    """Normalise a D0_isotope cell to "H", "D" or "T"; blank means not set."""
+    if x is None or (isinstance(x, float) and x != x) or str(x).strip() == '':
+        return None
+    iso = str(x).strip().upper()
+    if iso not in ('H', 'D', 'T'):
+        raise ValueError(f"D0_isotope must be H, D or T (or blank), got {x!r}")
+    return iso
 
 
 def _maybe_float(x):

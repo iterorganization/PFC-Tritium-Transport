@@ -12,3 +12,5 @@ dependencies:
   - scipy>=1.9
   - matplotlib>=3.7
   - jupyterlab
+  - pip:
+      - h-transport-materials
