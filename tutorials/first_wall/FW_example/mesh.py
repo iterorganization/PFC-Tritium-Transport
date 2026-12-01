@@ -14,8 +14,7 @@ from pathlib import Path
 from typing import Dict
 
 # ── Ensure repo root is on sys.path ──────────────────────────────────────────
-# When run by the cluster runner, PFC_TT_PATH is already set.
-# When developing locally, add the repo root manually if needed.
+# The runners already have it; this also allows importing the file on its own.
 _repo_root = Path(__file__).resolve().parents[3]  # tutorials/first_wall/FW_example/ → repo root
 if str(_repo_root) not in sys.path:
     sys.path.insert(0, str(_repo_root))

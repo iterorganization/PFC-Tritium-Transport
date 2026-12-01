@@ -14,7 +14,6 @@ Environment and installation: see [wiki/Home.md](../../wiki/Home.md).
 
 ```bash
 conda activate PFC-TT
-export PFC_TT_PATH=$(pwd)   # must be run from the repo root
 ```
 
 ## Folder structure

@@ -42,12 +42,19 @@ pip install --no-deps git+https://github.com/AdriaLlealS/hisp.git@main
 ```
 To develop HISP, install your local clone in editable mode instead: `pip install --no-deps -e /path/to/hisp`.
 
-### 4. (Optional) Register the PFC-TT path for the HISP tests
-The runners in this repository find PFC-Tritium-Transport by themselves. HISP's own tests also use PFC-TT classes; to run them, register the path once in your conda environment (replace with your actual clone location):
+### 4. (Optional) Run the tests
+From the repository root, with the environment active:
 ```bash
-conda env config vars set PFC_TT_PATH="/path/to/your/PFC-Tritium-Transport"
-conda deactivate && conda activate PFC-TT
+python -m pytest
 ```
+`tests/` covers the scenarios, the materials (including htm datasets) and the interface with HISP: HISP's fluxes, heat loads and temperatures against `PlasmaDataHandling`, and FESTIM models built from real bins.
+
+---
+
+## Tutorials
+
+- [`tutorials/first_wall`](tutorials/first_wall): a first-wall simulation with the input-folder workflow below, step by step.
+- [`tutorials/hisp_paper_example`](tutorials/hisp_paper_example): the example of the HISP paper (Dunnell et al., 2026): ITER bins and scenarios defined directly in Python and one bin run with HISP.
 
 ---
 

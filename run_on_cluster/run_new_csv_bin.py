@@ -11,12 +11,6 @@ import time
 
 start_time = time.perf_counter()
 
-# Ensure HISP can locate PFC-Tritium-Transport's csv_bin.py without user setup
-if "PFC_TT_PATH" not in os.environ and "HISP_PFC_TT_PATH" not in os.environ:
-    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    os.environ["PFC_TT_PATH"] = repo_root
-
-
 # Get the parent directory of the current script
 parent_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
@@ -24,11 +18,6 @@ parent_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, parent_dir)
 
 from plasma_data_handling import PlasmaDataHandling
-
-# Add hisp src to path
-hisp_src = os.path.abspath(os.path.join(parent_dir, "hisp", "src"))
-if hisp_src not in sys.path:
-    sys.path.insert(0, hisp_src)
 
 # Import CSV bin system
 from bins_from_csv.csv_bin_loader import CSVBinLoader
