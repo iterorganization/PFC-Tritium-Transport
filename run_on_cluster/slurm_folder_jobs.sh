@@ -5,7 +5,7 @@
 #SBATCH --time=300:00:00
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=1gb
+#SBATCH --mem=20gb
 #SBATCH --partition=all
 
 # New CSV Bin SLURM Job Submitter
@@ -272,7 +272,7 @@ for sim_id in "${SIM_IDS_ARRAY[@]}"; do
 #SBATCH --time=300:00:00
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=1gb
+#SBATCH --mem=20gb
 #SBATCH --partition=all
 
 module load IMAS
