@@ -8,7 +8,7 @@ Subplots:
      (right y-axis) vs time.  Uses T_outlet_flux for permeation.
 
 Data source:
-  <RESULTS_FOLDER>/sim_<SIM_ID>_*.json
+  <RESULTS_FOLDER>/sim_<SIM_ID>_flux_<FLUX_ID>_*.json
   Keys used:
     "t"                 – list[float], time in seconds
     "T"                 – {"data": [...]}, mobile T inventory (atoms/m²)
@@ -16,7 +16,7 @@ Data source:
                         – {"data": [...]}, trapped T inventory (atoms/m²)
     "T_outlet_flux"     – {"data": [...]}, rear surface T flux (atoms/m²/s)
     "temperature_at_x0" – list[float], plasma-facing surface temperature (K)
-  Metadata keys: "sim_id", "mode", "material", "location"
+  Metadata keys: "sim_id", "flux_id", "mode", "material", "location"
 
 Output is saved to <scenario_dir>/plots/  (sibling of the results folder).
 """
@@ -30,9 +30,8 @@ from pathlib import Path
 # CONFIG – edit these two variables before running
 # ---------------------------------------------------------------------------
 RESULTS_FOLDER = Path(
-    "../tutorials/first_wall/FW_example/results_FW_example"
+    "../simulations/pulse_no_flux/results_pulse_no_flux"
 )  # path to the results folder (absolute or relative to this script)
-SIM_ID = 1  # integer – the first number in the result filename, e.g. 1 for sim_1_*
 # ---------------------------------------------------------------------------
 
 FIGSIZE = (12, 9)
@@ -59,21 +58,28 @@ def extract_array(obj) -> np.ndarray:
     return np.array(obj, dtype=float)
 
 
-def find_json(results_folder: Path, sim_id: int) -> Path:
-    """Glob for sim_<sim_id>_*.json and return the first match."""
-    matches = sorted(results_folder.glob(f"sim_{sim_id}_*.json"))
+def find_jsons(results_folder: Path) -> list[Path]:
+    """Find all result files using their sim_id/flux_id filename convention."""
+    matches = sorted(results_folder.glob("sim_*_flux_*_*.json"))
     if not matches:
         raise FileNotFoundError(
-            f"No file matching 'sim_{sim_id}_*.json' in {results_folder.resolve()}"
+            f"No files matching 'sim_*_flux_*_*.json' in "
+            f"{results_folder.resolve()}"
         )
-    if len(matches) > 1:
-        print(f"[WARN] Multiple matches for sim_id={sim_id}: {[m.name for m in matches]}. Using {matches[0].name}")
-    return matches[0]
+    return matches
 
 
-def main():
-    results_folder = resolve_folder(RESULTS_FOLDER)
-    json_path = find_json(results_folder, SIM_ID)
+def require_same_length(name: str, values: np.ndarray, expected: int) -> np.ndarray:
+    """Ensure a result series can be plotted against every available timestep."""
+    if values.size != expected:
+        raise ValueError(
+            f"'{name}' contains {values.size} values, but 't' contains "
+            f"{expected} timesteps"
+        )
+    return values
+
+
+def plot_result(json_path: Path, results_folder: Path):
     print(f"Loading: {json_path.name}")
 
     with open(json_path) as f:
@@ -84,37 +90,62 @@ def main():
 
     # ---- Time ---------------------------------------------------------------
     t_s = np.array(data["t"], dtype=float)
+    if t_s.ndim != 1 or t_s.size == 0:
+        raise ValueError("'t' must be a non-empty one-dimensional array")
+    if np.any(np.diff(t_s) <= 0):
+        raise ValueError("'t' must contain strictly increasing timesteps")
     t = seconds_to_display(t_s)
+    n_timesteps = t_s.size
 
     # ---- Inventory arrays ---------------------------------------------------
-    mobile_T = extract_array(data.get("T", []))
+    mobile_T = require_same_length(
+        "T", extract_array(data.get("T", [])), n_timesteps
+    )
 
     trap_keys = sorted(k for k in data if k.startswith("trap") and k.endswith("_T"))
-    traps = {k: extract_array(data[k]) for k in trap_keys}
+    traps = {
+        k: require_same_length(k, extract_array(data[k]), n_timesteps)
+        for k in trap_keys
+    }
     trap_T_total = sum(traps.values()) if traps else np.zeros_like(mobile_T)
 
     total_retention = mobile_T + trap_T_total
 
     # ---- Surface temperature ------------------------------------------------
     temp_at_x0 = extract_array(data.get("temperature_at_x0", []))
+    if temp_at_x0.size:
+        temp_at_x0 = require_same_length(
+            "temperature_at_x0", temp_at_x0, n_timesteps
+        )
 
     # ---- Permeation flux (rear/outlet) -------------------------------------
     # T_outlet_flux: rear surface flux, atoms/m²/s  (positive = flux away from plasma)
     # TODO: verify sign convention – some codes may export negative outlet flux
     T_outlet_flux = extract_array(data.get("T_outlet_flux", []))
+    if T_outlet_flux.size:
+        T_outlet_flux = require_same_length(
+            "T_outlet_flux", T_outlet_flux, n_timesteps
+        )
     has_permeation = T_outlet_flux.size > 0
 
     if has_permeation:
-        # Cumulative permeation via numerical integration
-        cumulative_T = np.cumsum(T_outlet_flux * np.gradient(t_s))
+        # Integrate each interval while retaining one value for every timestep.
+        cumulative_T = np.concatenate(
+            ([0.0], np.cumsum(0.5 * (T_outlet_flux[1:] + T_outlet_flux[:-1])
+                               * np.diff(t_s)))
+        )
         # cumulative_T units: atoms/m² (flux [atoms/m²/s] × dt [s])
 
     # ---- Metadata for title -------------------------------------------------
-    sim_id_val = data.get("sim_id", SIM_ID)
+    sim_id_val = data.get("sim_id", "unknown")
+    flux_id_val = data.get("flux_id", "unknown")
     mode       = data.get("mode", "unknown")
     material   = data.get("material", "?")
     location   = data.get("location", "")
-    title = f"{location} sim {sim_id_val}, {mode}, {material}  [{json_path.stem}]"
+    title = (
+        f"{location} sim {sim_id_val}, flux {flux_id_val}, "
+        f"{mode}, {material}  [{json_path.stem}]"
+    )
 
     # ---- Plot ---------------------------------------------------------------
     fig, (ax1, ax2, ax3) = plt.subplots(
@@ -189,12 +220,20 @@ def main():
     plt.tight_layout()
 
     # Save to <scenario_dir>/plots/
-    plots_dir = results_folder.parent / "plots" / f"sim_{SIM_ID}"
+    plots_dir = results_folder.parent / "plots" / f"sim_{sim_id_val}_flux_{flux_id_val}"
     plots_dir.mkdir(parents=True, exist_ok=True)
     out_path = plots_dir / f"{json_path.stem}_inventory_permeation.png"
     fig.savefig(out_path, dpi=150, bbox_inches="tight")
     print(f"Saved: {out_path}")
-    plt.show()
+    plt.close(fig)
+
+
+def main():
+    results_folder = resolve_folder(RESULTS_FOLDER)
+    json_paths = find_jsons(results_folder)
+    print(f"Found {len(json_paths)} result files")
+    for json_path in json_paths:
+        plot_result(json_path, results_folder)
 
 
 if __name__ == "__main__":

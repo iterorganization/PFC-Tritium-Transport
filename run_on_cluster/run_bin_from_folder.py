@@ -30,16 +30,8 @@ import argparse
 # ---------------------------------------------------------------------------
 # Path setup (same as run_new_csv_bin.py)
 # ---------------------------------------------------------------------------
-if "PFC_TT_PATH" not in os.environ and "HISP_PFC_TT_PATH" not in os.environ:
-    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    os.environ["PFC_TT_PATH"] = repo_root
-
 parent_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, parent_dir)
-
-hisp_src = os.path.abspath(os.path.join(parent_dir, "hisp", "src"))
-if hisp_src not in sys.path:
-    sys.path.insert(0, hisp_src)
 
 from resolve_input_dir import resolve_input_dir
 

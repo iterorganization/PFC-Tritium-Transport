@@ -1,14 +1,20 @@
 name: PFC-TT
 channels:
   - conda-forge
-  - defaults
 dependencies:
-  - python=3.10
-  - festim=2.0b2.post2
-  - setuptools=67.8.0
+  - python=3.11
+  - festim=2.2
+  # FESTIM 2.2 accepts dolfinx 0.10 and 0.11; 0.10 is the validated one
+  - fenics-dolfinx=0.10
+  - petsc=*=real_*
   - pip
-  - pandas>=2.0
   - numpy>=1.24
   - scipy>=1.9
+  - pandas>=2.0
   - matplotlib>=3.7
+  - tqdm
+  - pytest
   - jupyterlab
+  - pip:
+      # 0.18.3 dropped the pybtex==0.24.0 pin (pybtex 0.24 needed setuptools<81)
+      - h-transport-materials>=0.18.3

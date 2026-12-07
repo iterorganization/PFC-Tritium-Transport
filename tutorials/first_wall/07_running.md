@@ -8,7 +8,6 @@
 
 ```bash
 conda activate PFC-TT
-export PFC_TT_PATH=$(pwd)          # run from repo root
 ```
 
 ## Running on the ITER cluster (SLURM)

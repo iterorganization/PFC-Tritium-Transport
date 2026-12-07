@@ -10,10 +10,14 @@ linear profile calibrated to the tutorial geometry.
 Only materials listed in TEMPERATURE_MODELS are overridden; all others
 continue to use HISP defaults.
 
+HISP builds the temperature as a UFL expression for FESTIM, so the model is
+called with UFL arguments (x and heat_flux): use arithmetic, ufl functions and
+hisp.interp (np.interp for numbers and UFL expressions), not numpy functions.
+
 See wiki/Temperature-Models.md for full model documentation.
 """
 
-import numpy as np
+from hisp import interp
 
 
 # ── Calibration data: (heat_load_W/m², T_surface_K, T_rear_K) ────────────────
@@ -36,13 +40,8 @@ W_HEAT_TEMP_TRIADS = [
 
 
 def _interpolate_temperatures(heat_flux, triads):
-    data = np.asarray(triads, dtype=float)
-    order = np.argsort(data[:, 0])
-    q     = data[order, 0]
-    t_s   = data[order, 1]
-    t_r   = data[order, 2]
-    return float(np.interp(float(heat_flux), q, t_s)), \
-           float(np.interp(float(heat_flux), q, t_r))
+    q, t_s, t_r = zip(*triads)
+    return interp(heat_flux, q, t_s), interp(heat_flux, q, t_r)
 
 
 def w_temperature_model(x, heat_flux, thickness, **kwargs):
@@ -60,10 +59,9 @@ def w_temperature_model(x, heat_flux, thickness, **kwargs):
     Temperature [K] at position x (scalar or array matching x)
     """
     t_surface, t_rear = _interpolate_temperatures(heat_flux, W_HEAT_TEMP_TRIADS)
-    x_arr = np.asarray(x, dtype=float)
     if thickness <= 0:
-        return np.full_like(x_arr, t_surface)
-    return t_surface + (t_rear - t_surface) * (x_arr / float(thickness))
+        return t_surface
+    return t_surface + (t_rear - t_surface) * (x / float(thickness))
 
 
 # ── Export override dict ──────────────────────────────────────────────────────
